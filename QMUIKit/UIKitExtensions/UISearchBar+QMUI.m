@@ -156,19 +156,29 @@ QMUISynthesizeCGFloatProperty(qmuisb_centerPlaceholderCachedWidth2, setQmuisb_ce
         }
         
         // -[UISearchBarTextField setFrame:]
-        OverrideImplementation(NSClassFromString([NSString stringWithFormat:@"%@%@",@"UISearchBarText", @"Field"]), @selector(setFrame:), ^id(__unsafe_unretained Class originClass, SEL originCMD, IMP (^originalIMPProvider)(void)) {
+        OverrideImplementation(NSClassFromString(@"UISearchBarTextField"), @selector(setFrame:), ^id(__unsafe_unretained Class originClass, SEL originCMD, IMP (^originalIMPProvider)(void)) {
             return ^(UITextField *textField, CGRect frame) {
-                UISearchBar *searchBar = (UISearchBar *)textField.superview.superview.superview;;
-                QMUIAssert(searchBar == nil || [searchBar isKindOfClass:[UISearchBar class]], @"UISearchBar (QMUI)", @"not a searchBar");
-                if (searchBar && [searchBar isKindOfClass:[UISearchBar class]]) {
+                // 安全查找 UISearchBar
+                UISearchBar *searchBar = nil;
+                UIView *superview = textField.superview;
+                while (superview) {
+                    if ([superview isKindOfClass:[UISearchBar class]]) {
+                        searchBar = (UISearchBar *)superview;
+                        break;
+                    }
+                    superview = superview.superview;
+                }
+
+                if (searchBar) {
                     frame = [searchBar qmuisb_adjustedSearchTextFieldFrameByOriginalFrame:frame];
                 }
-                
+
+                // 调用原始实现
                 void (*originSelectorIMP)(id, SEL, CGRect);
                 originSelectorIMP = (void (*)(id, SEL, CGRect))originalIMPProvider();
                 originSelectorIMP(textField, originCMD, frame);
-                
-                if (searchBar && [searchBar isKindOfClass:[UISearchBar class]]) {
+
+                if (searchBar) {
                     [searchBar qmuisb_searchTextFieldFrameDidChange];
                 }
             };
