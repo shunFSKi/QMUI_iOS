@@ -160,7 +160,7 @@ QMUISynthesizeCGFloatProperty(qmuisb_centerPlaceholderCachedWidth2, setQmuisb_ce
             return ^(UITextField *textField, CGRect frame) {
                 UISearchBar *searchBar = (UISearchBar *)textField.superview.superview.superview;;
                 QMUIAssert(searchBar == nil || [searchBar isKindOfClass:[UISearchBar class]], @"UISearchBar (QMUI)", @"not a searchBar");
-                if (searchBar) {
+                if (searchBar && [searchBar isKindOfClass:[UISearchBar class]]) {
                     frame = [searchBar qmuisb_adjustedSearchTextFieldFrameByOriginalFrame:frame];
                 }
                 
@@ -168,7 +168,9 @@ QMUISynthesizeCGFloatProperty(qmuisb_centerPlaceholderCachedWidth2, setQmuisb_ce
                 originSelectorIMP = (void (*)(id, SEL, CGRect))originalIMPProvider();
                 originSelectorIMP(textField, originCMD, frame);
                 
-                [searchBar qmuisb_searchTextFieldFrameDidChange];
+                if (searchBar && [searchBar isKindOfClass:[UISearchBar class]]) {
+                    [searchBar qmuisb_searchTextFieldFrameDidChange];
+                }
             };
         });
         
